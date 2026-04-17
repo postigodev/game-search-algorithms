@@ -1,16 +1,14 @@
-import os
 import numpy as np
 import imageio.v2 as imageio
 from pettingzoo.classic import tictactoe_v3
 from functools import lru_cache
 
 
-# The agents in the loop are take turns, design the minimax search tree algorithm to contruct the minimax tree
 def obs_to_board(obs_3x3x2):
     obs = np.array(obs_3x3x2)
     board = np.zeros((3, 3), dtype=int)
-    board[obs[:, :, 0] == 1] = 1      # jugador actual
-    board[obs[:, :, 1] == 1] = -1     # oponente
+    board[obs[:, :, 0] == 1] = 1
+    board[obs[:, :, 1] == 1] = -1
     return board
 
 def board_key(board):
@@ -18,10 +16,10 @@ def board_key(board):
 
 def check_winner(board):
     lines = []
-    lines.extend(list(board))                  # filas
-    lines.extend(list(board.T))                # columnas
-    lines.append(np.diag(board))               # diagonal
-    lines.append(np.diag(np.fliplr(board)))    # anti-diagonal
+    lines.extend(list(board))
+    lines.extend(list(board.T))
+    lines.append(np.diag(board))
+    lines.append(np.diag(np.fliplr(board)))
 
     for line in lines:
         s = int(np.sum(line))
@@ -88,7 +86,6 @@ def play_one_ttt(seed=0, minimax_agent=None):
     env.reset(seed=seed)
     minimax_value.cache_clear()
 
-    # Si no especificas, que minimax sea el primer agente que aparezca
     if minimax_agent is None:
         minimax_agent = env.agents[0]
 
@@ -107,7 +104,6 @@ def play_one_ttt(seed=0, minimax_agent=None):
                 board = obs_to_board(obs["observation"])
                 action = minimax_policy(board)
 
-                # safety: por si algo raro, cae a legal random
                 if action not in legal:
                     action = int(np.random.choice(legal))
             else:

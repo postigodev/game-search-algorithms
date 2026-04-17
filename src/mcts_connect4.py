@@ -21,8 +21,8 @@ def test_env():
 def obs_to_board(_obs):
     obs = np.array(_obs)
     board = np.zeros((6, 7), dtype=int)
-    board[obs[:, :, 0] == 1] = 1      # jugador actual
-    board[obs[:, :, 1] == 1] = -1     # oponente
+    board[obs[:, :, 0] == 1] = 1
+    board[obs[:, :, 1] == 1] = -1
     return board
 def apply_action(board, action_col, player):
     newb = board.copy()
@@ -78,8 +78,7 @@ class Node:
     def is_terminal(self):
         return is_terminal(self.board)
     def best_child(self, c=1.41):
-        # UCB1: prioriza hijos no visitados
-        parent_visits = self.visits + 1  # evita log(0)
+        parent_visits = self.visits + 1
         def score(child):
             if child.visits == 0:
                 return float("inf")
@@ -140,7 +139,6 @@ class MCTS:
             node = node.parent
 
 def mcts_policy(obs_3d, mcts):
-    # obs_3d debe ser observation["observation"] (6x7x2)
     board = obs_to_board(obs_3d)
     root = Node(board, player_to_move=1)
     return mcts.search(root)
@@ -227,7 +225,6 @@ def save_c4_mcts_frames(
         for agent in env.agent_iter():
             obs, reward, termination, truncation, info = env.last()
 
-            # Guardar frame cada k pasos
             if step % every_k_steps == 0 and len(frames) < max_frames:
                 frame = env.render()
                 if frame is not None:
@@ -254,7 +251,6 @@ def save_c4_mcts_frames(
     finally:
         env.close()
 
-    # Guardar imágenes
     for i, (st, ag, fr) in enumerate(frames):
         path = os.path.join(folder, f"frame_{i:02d}_step_{st}_agent_{ag}.png")
         imageio.imwrite(path, fr)

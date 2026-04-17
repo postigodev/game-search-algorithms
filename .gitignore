@@ -1,2 +1,5 @@
 AI_USE.md
-/src/__pycache__/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/

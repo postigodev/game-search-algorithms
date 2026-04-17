@@ -2,7 +2,7 @@ from pettingzoo.utils.env import AECEnv
 from gymnasium import spaces
 import numpy as np
 
-# Acciones (índices fijos)
+# Fixed action indexes.
 FORWARD, TURN_LEFT, TURN_RIGHT, GRAB, SHOOT, CLIMB = range(6)
 
 class WumpusWorldEnv(AECEnv):
@@ -30,7 +30,7 @@ class WumpusWorldEnv(AECEnv):
             "agent_0": spaces.Discrete(6)
         }
 
-        # placeholders (se inicializan en reset)
+        # Runtime state is initialized in reset().
         self.agents = []
         self._step_count = 0
 
@@ -47,7 +47,6 @@ class WumpusWorldEnv(AECEnv):
         self._step_count = 0
         N = self.grid_size
         start = (0, 0)
-        # --- Estado del agente ---
         self.agent_pos = start
         self.agent_dir = 0  # 0=up,1=right,2=down,3=left
         self.alive = True
@@ -58,19 +57,16 @@ class WumpusWorldEnv(AECEnv):
 
         cells = [(r, c) for r in range(N) for c in range(N) if (r, c) != start]
 
-        # pits con prob pit_prob (excepto start)
         self.pits = set()
         for cell in cells:
             if self.np_random.random() < self.pit_prob:
                 self.pits.add(cell)
 
-        # candidatos sin pit (para evitar colisiones absurdas)
         cells_no_pit = [cell for cell in cells if cell not in self.pits]
         if len(cells_no_pit) == 0:
-            # caso rarísimo: todo pit. forzamos al menos una celda libre
             cells_no_pit = cells.copy()
             self.pits.clear()
-        # wumpus en una celda libre
+
         wi = int(self.np_random.integers(0, len(cells_no_pit)))
         self.wumpus_pos = cells_no_pit[wi]
         self.wumpus_alive = True
@@ -89,7 +85,6 @@ class WumpusWorldEnv(AECEnv):
         if c < N - 1: out.append((r, c + 1))
         return out
     def observe(self, agent):
-        # TODO: percepts en Capa 2
         pos = self.agent_pos
         nbs = self._neighbors4(pos)
         
@@ -101,18 +96,16 @@ class WumpusWorldEnv(AECEnv):
         return np.array([stench, breeze, glitter, bump, scream], dtype=int)
 
     def step(self, action):
-        # TODO: transición en Capa 3
-        # por ahora: termina inmediatamente para que no cuelgue
         agent = self.agent_selection
         if agent not in self.agents:
             return
-        # reset flags que duran 1 turno
+
         self.bump = False
         self.scream = False
         self._step_count += 1
-        # reward base: -1 por acción
+
         r = -1.0
-        # --- aplicar acción ---
+
         if action == TURN_LEFT:
             self.agent_dir = (self.agent_dir - 1) % 4
 
@@ -126,7 +119,7 @@ class WumpusWorldEnv(AECEnv):
             nr, nc = r0 + dr, c0 + dc
 
             if not (0 <= nr < self.grid_size and 0 <= nc < self.grid_size):
-                self.bump = True  # chocó pared
+                self.bump = True
             else:
                 self.agent_pos = (nr, nc)
 
@@ -136,10 +129,9 @@ class WumpusWorldEnv(AECEnv):
                 self.gold_pos = None
 
         elif action == SHOOT:
-            r -= 10.0  # costo por disparar (slides)
+            r -= 10.0
             if self.has_arrow:
                 self.has_arrow = False
-                # mata al wumpus si está en línea recta en la dirección actual
                 ar, ac = self.agent_pos
                 wr, wc = self.wumpus_pos
                 if self.wumpus_alive:
@@ -157,11 +149,9 @@ class WumpusWorldEnv(AECEnv):
                         self.scream = True
 
         elif action == CLIMB:
-            # termina solo si está en start
             if self.agent_pos == (0, 0):
                 if self.has_gold:
                     r = 1000.0
-                # terminal (con o sin oro)
                 self.rewards[agent] = r
                 self.terminations[agent] = True
                 self.truncations[agent] = False
@@ -169,7 +159,6 @@ class WumpusWorldEnv(AECEnv):
                 self.agents = []
                 return
 
-        # --- chequeo muerte ---
         if self.agent_pos in self.pits:
             r = -1000.0
             self.alive = False
@@ -180,22 +169,18 @@ class WumpusWorldEnv(AECEnv):
             self.alive = False
             self.terminations[agent] = True
 
-        # --- truncation por max_steps ---
         if self._step_count >= self.max_steps and not self.terminations[agent]:
             self.truncations[agent] = True
             self.terminations[agent] = False
 
-        # --- escribir reward y cerrar si terminó ---
         self.rewards[agent] = r
         if self.terminations[agent] or self.truncations[agent]:
             self.agents = []
     def render(self):
         N = self.grid_size
 
-        # construir grid de chars
         grid = [["." for _ in range(N)] for _ in range(N)]
 
-        # mundo
         for (r, c) in self.pits:
             grid[r][c] = "P"
 
@@ -207,16 +192,11 @@ class WumpusWorldEnv(AECEnv):
             wr, wc = self.wumpus_pos
             grid[wr][wc] = "W"
         else:
-            # opcional: marcar wumpus muerto
-            # wr, wc = self.wumpus_pos
-            # grid[wr][wc] = "w"
             pass
 
-        # agente encima (prioridad visual)
         ar, ac = self.agent_pos
         grid[ar][ac] = "A"
 
-        # convertir a string
         lines = [" ".join(row) for row in grid]
 
         dir_map = {0: "U", 1: "R", 2: "D", 3: "L"}
@@ -244,7 +224,6 @@ def play_one_wumpus(seed=0, max_steps=50, render=False, verbose=False):
     total_return = 0.0
     steps = 0
 
-    # para screenshots: imprime estado por step
     if render:
         print(env.render())
 

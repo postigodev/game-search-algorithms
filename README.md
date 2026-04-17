@@ -1,43 +1,56 @@
-# Minimax, MCTS, and Custom PettingZoo Environment (Wumpus World)
+# Game Search Algorithms: Minimax, MCTS, and Wumpus World
 
-This project implements and evaluates three increasingly complex reasoning systems:
+This repository is a compact AI/game-search project built around three decision-making systems:
 
-1. **Minimax Tree Search** for PettingZoo Tic-Tac-Toe (`tictactoe_v3`)
-2. **Monte Carlo Tree Search (MCTS)** for PettingZoo Connect Four (`connect_four_v3`)
-3. A fully custom **PettingZoo AEC environment** implementing **Wumpus World** (4×4 grid, 5-bit percepts)
+- **Minimax** for optimal play in Tic-Tac-Toe.
+- **Monte Carlo Tree Search (MCTS)** for Connect Four.
+- **A custom PettingZoo AEC environment** for Wumpus World with partial observability.
 
----
+The goal is to show how classical search methods behave across increasingly difficult environments: from small deterministic games, to simulation-based planning, to an uncertain grid world with sparse rewards and hidden hazards.
 
-## Repository Structure
+## Highlights
 
-```
-game-search-algorithms/
+- Implements game-state conversion utilities for PettingZoo observation tensors.
+- Uses cached recursive Minimax for exhaustive search in Tic-Tac-Toe.
+- Implements MCTS with UCB1 selection, expansion, random rollouts, and backpropagation.
+- Builds a custom single-agent PettingZoo AEC environment for Wumpus World.
+- Includes reproducible experiments, notebook walkthroughs, and rendered gameplay frames.
+
+## Demo Snapshots
+
+| Tic-Tac-Toe Minimax | Connect Four MCTS |
+| --- | --- |
+| ![Tic-Tac-Toe minimax frame](assets/ttt_demo/step_05_agent_player_2.png) | ![Connect Four MCTS frame](assets/c4_mcts_demo/frame_09_step_9_agent_player_1.png) |
+
+## Project Structure
+
+```text
+.
 ├── assets/
-│   ├── c4_mcts_demo/        # screenshots/frames of MCTS Connect Four demo
-│   └── ttt_demo/            # screenshots/frames of Minimax Tic-Tac-Toe demo
-├── main.ipynb                # main notebook: demos + experiments + results
+│   ├── c4_mcts_demo/       # Rendered Connect Four MCTS frames
+│   ├── ttt_demo/           # Rendered Tic-Tac-Toe Minimax frames
+│   └── Report.pdf          # Extended technical write-up
+├── main.ipynb              # Notebook walkthrough and experiments
 ├── requirements.txt
 ├── README.md
 └── src/
-    ├── minimax_ttt.py       # Minimax + evaluation
-    ├── mcts_connect4.py     # MCTS implementation
-    ├── wumpus_env.py        # Custom PettingZoo environment (AEC)
-    └── run_demos.py         # (development) run demos from terminal
+    ├── minimax_ttt.py      # Tic-Tac-Toe Minimax policy and demo capture
+    ├── mcts_connect4.py    # Connect Four MCTS implementation and evaluation
+    ├── run_demos.py        # Command-line runner for demos and experiments
+    └── wumpus_env.py       # Custom PettingZoo AEC Wumpus World environment
 ```
 
----
+## Setup
 
-## Environment Setup
-
-### Option A — Conda (Recommended)
+### Conda
 
 ```bash
-conda create -n game_search python=3.10 -y
-conda activate game_search
+conda create -n game-search python=3.10 -y
+conda activate game-search
 pip install -r requirements.txt
 ```
 
-### Option B — pip + venv
+### venv
 
 ```bash
 python -m venv .venv
@@ -45,122 +58,81 @@ python -m venv .venv
 # Windows
 .venv\Scripts\activate
 
+# macOS/Linux
+source .venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
----
+## Running the Project
 
-## How to Run
+Run the full notebook:
 
-### Run the Notebook
+```bash
+jupyter notebook main.ipynb
+```
 
-Open `main.ipynb` using Jupyter (VS Code recommended) and run all cells in order.
+Run demos from the terminal:
 
-The notebook includes:
+```bash
+python src/run_demos.py ttt
+python src/run_demos.py c4 --iters 200 --games 30
+python src/run_demos.py wumpus --episodes 100
+```
 
-* PettingZoo environment inspection (observation + action_mask)
-* Minimax vs Random in Tic-Tac-Toe (win rate evaluation)
-* MCTS vs Random in Connect Four (performance vs iteration budget)
-* Custom Wumpus World environment:
+Generate fresh visual frames:
 
-  * Step-by-step gameplay demo
-  * Quantitative evaluation with a random agent
-
----
+```bash
+python src/run_demos.py frames
+```
 
 ## Algorithms
 
-### 1. Minimax (Tic-Tac-Toe)
+### Minimax: Tic-Tac-Toe
 
-The PettingZoo `(3, 3, 2)` observation tensor is converted into a `(3, 3)` matrix:
+The Tic-Tac-Toe policy converts PettingZoo's `(3, 3, 2)` observation tensor into a board matrix:
 
-* `+1` = current player
-* `-1` = opponent
-* `0` = empty
+- `+1`: current player
+- `-1`: opponent
+- `0`: empty cell
 
-Minimax:
+The policy evaluates the full game tree recursively, caches board states with `lru_cache`, and chooses the action with the best guaranteed outcome. In evaluation against a random opponent, the Minimax agent does not lose.
 
-* Fully recursive tree search
-* Terminal state evaluation (win / loss / draw)
-* State caching to avoid recomputation
+### MCTS: Connect Four
 
-**Result:** Minimax never loses against a random opponent.
+Connect Four has a much larger branching factor than Tic-Tac-Toe, so this project uses Monte Carlo Tree Search instead of exhaustive search.
 
----
+Each MCTS iteration follows four steps:
 
-### 2. MCTS (Connect Four)
+1. **Selection** with UCB1.
+2. **Expansion** of an unvisited legal action.
+3. **Rollout** through random playouts.
+4. **Backpropagation** of the simulated outcome.
 
-The board is converted into a `(6, 7)` matrix using the same `+1 / -1 / 0` encoding.
+The experiment runner compares MCTS against a random opponent across different iteration budgets, making the tradeoff between compute and policy quality visible.
 
-MCTS follows the four standard phases:
+### Custom PettingZoo Environment: Wumpus World
 
-1. Selection (UCB1)
-2. Expansion
-3. Rollout (random playout)
-4. Backpropagation
+The Wumpus World environment models a 4x4 grid with partial observability and sparse rewards. The agent starts at `(0, 0)`, navigates through pits and a Wumpus, searches for gold, and must return to the start cell to climb out successfully.
 
-Performance is evaluated as win rate versus a random opponent for different iteration budgets.
+Observation vector:
 
-**Result:** Win rate improves as the number of simulations increases, illustrating statistical convergence.
-
----
-
-### 3. Custom Environment — Wumpus World
-
-Implemented using PettingZoo’s AEC interface.
-
-#### Environment Design
-
-* 4×4 grid
-* Start position: `(0,0)`
-* Each non-start cell has a 0.2 probability of containing a pit
-* Wumpus placed randomly
-* Gold placed randomly
-* Invalid overlaps avoided
-
-#### Observation Space
-
-5-bit percept vector:
-
-```
+```text
 [stench, breeze, glitter, bump, scream]
 ```
 
-* `stench` → adjacent to Wumpus
-* `breeze` → adjacent to pit
-* `glitter` → gold in current cell
-* `bump` → wall collision
-* `scream` → Wumpus killed
+Reward design:
 
-#### Rewards
+- `-1` per action
+- `-10` for shooting
+- `-1000` for death
+- `+1000` for exiting with gold
 
-* `-1` per step
-* `-10` for shooting
-* `-1000` for death
-* `+1000` for exiting with gold
+This environment demonstrates why random policies perform poorly when the agent must reason from indirect percepts rather than full state visibility.
 
-The notebook includes:
+## Technical Takeaways
 
-* Step-by-step gameplay trace
-* Aggregate statistics across 200 episodes
-* Return distribution
-* Success / death / timeout rates
-
-**Result:** A random agent performs poorly due to partial observability and lack of reasoning.
-
----
-
-## Assets
-
-* `assets/ttt_demo/` — Minimax Tic-Tac-Toe frames
-* `assets/c4_mcts_demo/` — MCTS Connect Four frames
-
-These demonstrate system behavior for grading and reproducibility.
-
----
-
-## Theoretical Takeaways
-
-* Deterministic full-tree search guarantees optimality in small state spaces (Minimax).
-* Monte Carlo simulation converges toward optimal policies with increasing samples (MCTS).
-* Random agents fail in structured, partially observable environments (Wumpus World).
+- Exhaustive search is reliable when the state space is small enough to fully enumerate.
+- Simulation-based planning provides a practical alternative when full tree search is too expensive.
+- Environment design matters: reward shaping, observability, and termination rules strongly affect agent behavior.
+- PettingZoo's AEC interface provides a clean way to model turn-based games and custom agent environments with consistent APIs.
